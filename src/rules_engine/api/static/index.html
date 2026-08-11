@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Dynamic Rules Engine — Live playground for evaluating, explaining, and managing business rules." />
+  <title>Dynamic Rules Engine — Playground</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ── DESIGN TOKENS ──────────────────────────────── */
+    :root {
+      --bg:           #080f1e;
+      --surface-1:    #0d1a2d;
+      --surface-2:    #132338;
+      --surface-3:    #1b2e47;
+      --border:       rgba(148, 163, 184, 0.12);
+      --border-glow:  rgba(56, 189, 248, 0.35);
+
+      --blue:         #38bdf8;
+      --blue-dim:     rgba(56, 189, 248, 0.15);
+      --purple:       #a78bfa;
+      --purple-dim:   rgba(167, 139, 250, 0.15);
+      --green:        #34d399;
+      --green-dim:    rgba(52, 211, 153, 0.15);
+      --red:          #f87171;
+      --red-dim:      rgba(248, 113, 113, 0.15);
+      --amber:        #fbbf24;
+      --amber-dim:    rgba(251, 191, 36, 0.12);
+      --pink:         #f472b6;
+      --pink-dim:     rgba(244, 114, 182, 0.15);
+      --teal:         #2dd4bf;
+      --teal-dim:     rgba(45, 212, 191, 0.15);
+
+      --text-1:       #f0f6ff;
+      --text-2:       #94a3b8;
+      --text-3:       #4a6180;
+
+      --font-mono:    'Fira Code', ui-monospace, monospace;
+      --radius-sm:    0.375rem;
+      --radius-md:    0.625rem;
+      --radius-lg:    1rem;
+      --radius-xl:    1.25rem;
+
+      --transition:   all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ── RESET ──────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { height: 100%; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text-1);
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 20% -10%, rgba(56,189,248,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 110%, rgba(167,139,250,0.07) 0%, transparent 60%);
+      background-attachment: fixed;
+    }
+
+    /* ── TOP NAV ─────────────────────────────────────── */
+    .topnav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; height: 58px;
+      background: rgba(8, 15, 30, 0.9);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .nav-logo { display: flex; align-items: center; gap: 0.625rem; text-decoration: none; }
+    .nav-logo-icon {
+      width: 30px; height: 30px;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.9rem;
+      box-shadow: 0 0 16px rgba(56,189,248,0.3);
+    }
+    .nav-logo-text { font-weight: 700; font-size: 0.9rem; color: var(--text-1); letter-spacing: -0.01em; }
+    .nav-logo-text span { background: linear-gradient(90deg, var(--blue), var(--purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .nav-links { display: flex; align-items: center; gap: 0.5rem; }
+    .nav-link { font-size: 0.78rem; font-weight: 500; color: var(--text-2); text-decoration: none; padding: 0.3rem 0.65rem; border-radius: var(--radius-sm); border: 1px solid transparent; transition: var(--transition); }
+    .nav-link:hover { color: var(--blue); background: var(--blue-dim); border-color: var(--border-glow); }
+    .nav-badge { font-size: 0.68rem; font-weight: 600; background: var(--blue-dim); color: var(--blue); border: 1px solid var(--border-glow); padding: 0.18rem 0.5rem; border-radius: 99px; }
+
+    /* ── HERO ────────────────────────────────────────── */
+    .hero { padding: 2rem 2rem 1.25rem; max-width: 1380px; margin: 0 auto; width: 100%; }
+    .hero h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; margin-bottom: 0.35rem; }
+    .hero h1 span { background: linear-gradient(90deg, var(--blue), var(--purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero-sub { font-size: 0.85rem; color: var(--text-2); }
+    .hero-kb { margin-top: 0.5rem; font-size: 0.72rem; color: var(--text-3); }
+    .kb-chip { display: inline-block; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.1rem 0.4rem; font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-2); margin: 0 1px; }
+
+    /* ── WORKSPACE ───────────────────────────────────── */
+    .workspace { flex: 1; max-width: 1380px; margin: 0 auto 3rem; padding: 0 1.5rem; width: 100%; display: flex; flex-direction: column; gap: 1rem; }
+
+    /* ── TAB BAR ─────────────────────────────────────── */
+    .tabbar { display: flex; gap: 2px; background: var(--surface-1); padding: 4px; border-radius: var(--radius-lg); border: 1px solid var(--border); width: fit-content; flex-wrap: wrap; }
+    .tab {
+      display: flex; align-items: center; gap: 0.4rem;
+      padding: 0.45rem 1rem; border-radius: var(--radius-md);
+      border: none; background: transparent;
+      color: var(--text-2); font-size: 0.8rem; font-weight: 500;
+      font-family: inherit; cursor: pointer; transition: var(--transition); white-space: nowrap;
+    }
+    .tab:hover { color: var(--text-1); background: var(--surface-2); }
+    .tab.active {
+      background: linear-gradient(135deg, rgba(56,189,248,0.2), rgba(167,139,250,0.15));
+      color: var(--blue); font-weight: 600;
+      box-shadow: 0 1px 8px rgba(56,189,248,0.15), inset 0 1px 0 rgba(255,255,255,0.05);
+      border: 1px solid rgba(56,189,248,0.25);
+    }
+
+    /* ── PANELS ──────────────────────────────────────── */
+    .panel { display: none; }
+    .panel.active { display: contents; }
+
+    /* ── GRID ────────────────────────────────────────── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* ── CARDS ───────────────────────────────────────── */
+    .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; transition: border-color 0.25s; }
+    .card:hover { border-color: rgba(148,163,184,0.2); }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .card-title { font-size: 0.78rem; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.07em; }
+
+    /* ── FORM ────────────────────────────────────────── */
+    .field { display: flex; flex-direction: column; gap: 0.35rem; }
+    label { font-size: 0.7rem; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.07em; }
+    input[type="text"], textarea, select {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 0.6rem 0.875rem;
+      color: var(--text-1); font-family: var(--font-mono); font-size: 0.82rem;
+      outline: none; transition: var(--transition); line-height: 1.5;
+    }
+    input[type="text"]:focus, textarea:focus, select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(56,189,248,0.1); }
+    input[type="text"]::placeholder, textarea::placeholder { color: var(--text-3); }
+    textarea { resize: vertical; min-height: 100px; max-height: 240px; }
+
+    /* ── BUTTONS ─────────────────────────────────────── */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.55rem 1.2rem; border-radius: var(--radius-md); border: none; font-family: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: var(--transition); white-space: nowrap; }
+    .btn-primary { background: linear-gradient(135deg, var(--blue), #0ea5e9); color: #051525; box-shadow: 0 4px 14px rgba(56,189,248,0.25); }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(56,189,248,0.35); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-ghost { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: var(--surface-3); color: var(--text-1); border-color: rgba(148,163,184,0.25); }
+    .btn-danger { background: var(--red-dim); color: var(--red); border: 1px solid rgba(248,113,113,0.25); }
+    .btn-danger:hover { background: rgba(248,113,113,0.25); }
+    .btn[disabled], .btn.loading { opacity: 0.6; cursor: not-allowed; transform: none !important; }
+
+    /* ── CHIPS ───────────────────────────────────────── */
+    .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.22rem 0.6rem; border-radius: 99px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); font-size: 0.7rem; font-weight: 500; cursor: pointer; transition: var(--transition); }
+    .chip:hover { border-color: var(--border-glow); color: var(--blue); background: var(--blue-dim); }
+
+    /* ── OUTPUT BOX ──────────────────────────────────── */
+    .output-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.875rem 1rem; font-family: var(--font-mono); font-size: 0.77rem; line-height: 1.7; white-space: pre-wrap; overflow-y: auto; max-height: 320px; color: var(--text-2); min-height: 72px; }
+    .output-box.tree { color: var(--blue); letter-spacing: 0.01em; }
+
+    /* ── VERDICT ─────────────────────────────────────── */
+    .verdict { display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem 1.1rem; border-radius: var(--radius-md); border: 1px solid; font-weight: 600; font-size: 0.88rem; }
+    .verdict.matched { background: var(--green-dim); border-color: rgba(52,211,153,0.35); color: var(--green); }
+    .verdict.failed  { background: var(--red-dim); border-color: rgba(248,113,113,0.35); color: var(--red); }
+    .verdict.error   { background: var(--amber-dim); border-color: rgba(251,191,36,0.3); color: var(--amber); }
+    .verdict.pending { background: var(--surface-2); border-color: var(--border); color: var(--text-3); }
+    .verdict-icon { font-size: 1.3rem; line-height: 1; }
+    .verdict-label { font-size: 0.67rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
+    .verdict-value { font-size: 0.95rem; font-weight: 700; }
+
+    /* ── STAT ROW ────────────────────────────────────── */
+    .stat-row { display: flex; gap: 0.75rem; }
+    .stat-box { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.7rem 0.9rem; }
+    .stat-label { font-size: 0.67rem; color: var(--text-3); font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 0.18rem; }
+    .stat-value { font-size: 1.05rem; font-weight: 700; color: var(--blue); font-family: var(--font-mono); }
+
+    /* ── VALID BADGE ─────────────────────────────────── */
+    .valid-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.75rem; border-radius: 99px; font-size: 0.75rem; font-weight: 700; }
+    .valid-badge.ok  { background: var(--green-dim); color: var(--green); border: 1px solid rgba(52,211,153,0.3); }
+    .valid-badge.err { background: var(--red-dim); color: var(--red); border: 1px solid rgba(248,113,113,0.3); }
+
+    /* ── VAR PILLS ───────────────────────────────────── */
+    .var-pills { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .var-pill { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(167,139,250,0.25); padding: 0.18rem 0.55rem; border-radius: 99px; font-size: 0.7rem; font-weight: 600; font-family: var(--font-mono); }
+
+    /* ── TOKEN TABLE ─────────────────────────────────── */
+    .token-grid { display: flex; flex-direction: column; gap: 2px; }
+    .token-row {
+      display: grid;
+      grid-template-columns: 6rem 4rem 1fr;
+      gap: 0.5rem; align-items: center;
+      padding: 0.4rem 0.75rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      transition: background 0.15s;
+    }
+    .token-row:hover { background: var(--surface-2); }
+    .token-type { font-weight: 700; font-size: 0.68rem; padding: 0.15rem 0.45rem; border-radius: 99px; white-space: nowrap; text-align: center; }
+    .token-col { color: var(--text-3); font-size: 0.7rem; text-align: right; }
+    .token-val { color: var(--text-1); }
+
+    /* Token type colors */
+    .tt-INTEGER, .tt-FLOAT { background: rgba(251,191,36,0.15); color: var(--amber); border: 1px solid rgba(251,191,36,0.25); }
+    .tt-STRING  { background: rgba(52,211,153,0.12); color: var(--green); border: 1px solid rgba(52,211,153,0.25); }
+    .tt-TRUE, .tt-FALSE { background: rgba(167,139,250,0.15); color: var(--purple); border: 1px solid rgba(167,139,250,0.25); }
+    .tt-NULL    { background: rgba(148,163,184,0.1); color: var(--text-2); border: 1px solid var(--border); }
+    .tt-IDENTIFIER { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(56,189,248,0.25); }
+    .tt-AND, .tt-OR, .tt-NOT { background: var(--pink-dim); color: var(--pink); border: 1px solid rgba(244,114,182,0.25); }
+    .tt-EQ, .tt-NEQ, .tt-GT, .tt-LT, .tt-GTE, .tt-LTE { background: rgba(251,191,36,0.12); color: var(--amber); border: 1px solid rgba(251,191,36,0.25); }
+    .tt-IN, .tt-CONTAINS, .tt-STARTS_WITH, .tt-ENDS_WITH { background: var(--teal-dim); color: var(--teal); border: 1px solid rgba(45,212,191,0.25); }
+    .tt-LPAREN, .tt-RPAREN, .tt-LBRACKET, .tt-RBRACKET, .tt-COMMA { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+
+    /* Token legend */
+    .legend { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .legend-item { font-size: 0.67rem; font-weight: 600; padding: 0.15rem 0.45rem; border-radius: 99px; }
+
+    /* ── RULES TABLE ─────────────────────────────────── */
+    .tbl-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    thead tr { background: var(--surface-2); }
+    th { padding: 0.65rem 1rem; text-align: left; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-3); border-bottom: 1px solid var(--border); }
+    td { padding: 0.7rem 1rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tbody tr { transition: background 0.15s; }
+    tbody tr:hover { background: var(--surface-2); }
+    tbody tr:last-child td { border-bottom: none; }
+    .rule-id-cell { font-weight: 700; color: var(--blue); font-family: var(--font-mono); font-size: 0.78rem; }
+    .rule-expr-cell { font-family: var(--font-mono); color: var(--text-2); font-size: 0.72rem; max-width: 280px; word-break: break-all; }
+    .priority-badge { display: inline-flex; align-items: center; padding: 0.12rem 0.45rem; border-radius: 99px; background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(251,191,36,0.25); font-size: 0.68rem; font-weight: 700; }
+
+    /* ── HISTORY ─────────────────────────────────────── */
+    .history-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 420px; overflow-y: auto; }
+    .history-item {
+      display: grid; grid-template-columns: auto 1fr auto;
+      gap: 0.6rem; align-items: center;
+      padding: 0.6rem 0.875rem;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius-md); cursor: pointer;
+      transition: var(--transition);
+    }
+    .history-item:hover { border-color: rgba(148,163,184,0.25); background: var(--surface-2); }
+    .history-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .history-dot.matched { background: var(--green); box-shadow: 0 0 6px rgba(52,211,153,0.5); }
+    .history-dot.failed  { background: var(--red); box-shadow: 0 0 6px rgba(248,113,113,0.5); }
+    .history-dot.error   { background: var(--amber); }
+    .history-expr { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .history-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
+    .history-time-val { font-size: 0.7rem; color: var(--blue); font-family: var(--font-mono); }
+    .history-ts  { font-size: 0.65rem; color: var(--text-3); }
+    .history-empty { color: var(--text-3); font-size: 0.8rem; text-align: center; padding: 1.5rem; }
+
+    /* ── ALERTS ──────────────────────────────────────── */
+    .alert { padding: 0.7rem 0.9rem; border-radius: var(--radius-md); font-size: 0.78rem; line-height: 1.5; border: 1px solid; }
+    .alert-error { background: var(--red-dim); border-color: rgba(248,113,113,0.3); color: var(--red); }
+    .alert-warn  { background: var(--amber-dim); border-color: rgba(251,191,36,0.3); color: var(--amber); }
+    .alert-ok    { background: var(--green-dim); border-color: rgba(52,211,153,0.3); color: var(--green); }
+
+    /* ── DIVIDER ─────────────────────────────────────── */
+    .divider { height: 1px; background: var(--border); }
+
+    /* ── SPINNER ─────────────────────────────────────── */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { width: 13px; height: 13px; border: 2px solid rgba(56,189,248,0.25); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.6s linear infinite; display: inline-block; }
+
+    /* ── PULSE ANIMATION ─────────────────────────────── */
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+    /* ── UTIL ────────────────────────────────────────── */
+    .hidden { display: none !important; }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+
+    /* ── FOOTER ──────────────────────────────────────── */
+    footer { text-align: center; padding: 1.1rem; font-size: 0.73rem; color: var(--text-3); border-top: 1px solid var(--border); margin-top: auto; }
+    footer a { color: var(--blue); text-decoration: none; }
+  </style>
+</head>
+<body>
+
+<!-- ─── TOP NAV ──────────────────────────────────────── -->
+<nav class="topnav">
+  <a class="nav-logo" href="/dashboard">
+    <div class="nav-logo-icon">⚡</div>
+    <span class="nav-logo-text">Dynamic <span>Rules Engine</span></span>
+  </a>
+  <div class="nav-links">
+    <span class="nav-badge">v0.1.0</span>
+    <a class="nav-link" href="/docs" target="_blank">Swagger ↗</a>
+    <a class="nav-link" href="/redoc" target="_blank">ReDoc ↗</a>
+  </div>
+</nav>
+
+<!-- ─── HERO ─────────────────────────────────────────── -->
+<div class="hero">
+  <h1>Expression <span>Playground</span> &amp; Dashboard</h1>
+  <p class="hero-sub">Evaluate, explain, validate, tokenize, and manage business rules — all via the live REST API.</p>
+  <p class="hero-kb">Tip: Press <span class="kb-chip">Ctrl</span> + <span class="kb-chip">Enter</span> to run the active tab.</p>
+</div>
+
+<!-- ─── WORKSPACE ─────────────────────────────────────── -->
+<div class="workspace">
+
+  <!-- TAB BAR -->
+  <div class="tabbar">
+    <button class="tab active" onclick="switchTab('eval',this)">⚡ Live Evaluator</button>
+    <button class="tab" onclick="switchTab('explain',this)">🌳 Explain Mode</button>
+    <button class="tab" onclick="switchTab('validate',this)">🔍 Syntax &amp; Variables</button>
+    <button class="tab" onclick="switchTab('tokens',this)">🔠 Token Visualizer</button>
+    <button class="tab" onclick="switchTab('rules',this)">🗄 SQLite Rules</button>
+    <button class="tab" onclick="switchTab('history',this)">📜 History</button>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       PANEL 1 — LIVE EVALUATOR
+       ════════════════════════════════════════════ -->
+  <div id="panel-eval" class="panel active">
+    <div class="grid-2">
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Expression &amp; Context</span>
+          <div class="chips">
+            <span class="chip" onclick="loadPreset(0)">👤 Adult Customer</span>
+            <span class="chip" onclick="loadPreset(1)">⭐ VIP Check</span>
+            <span class="chip" onclick="loadPreset(2)">🔤 String Ops</span>
+            <span class="chip" onclick="loadPreset(3)">📋 IN Operator</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Rule Expression</label>
+          <input type="text" id="eval-expr" value='age >= 18 AND country == "India" AND account_type == "premium"' placeholder='e.g. age >= 18 AND country == "India"' />
+        </div>
+        <div class="field">
+          <label>Data Context (JSON)</label>
+          <textarea id="eval-ctx">{"age": 25, "country": "India", "account_type": "premium"}</textarea>
+        </div>
+        <button class="btn btn-primary" id="eval-btn" onclick="runEvaluate()">⚡ Evaluate Expression</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Evaluation Result</span>
+          <div id="eval-spinner" class="spinner hidden"></div>
+        </div>
+        <div id="eval-verdict" class="verdict pending">
+          <span class="verdict-icon">◌</span>
+          <div class="verdict-body">
+            <div class="verdict-label">Status</div>
+            <div class="verdict-value">Awaiting evaluation</div>
+          </div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-label">Execution Time</div>
+            <div class="stat-value" id="eval-time">— ms</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Pipeline</div>
+            <div class="stat-value" style="color:var(--purple); font-size:0.65rem; padding-top:0.25rem; font-weight:600;">Lex → Parse → AST → Eval</div>
+          </div>
+        </div>
+        <div class="field">
+          <label>API Response (POST /evaluate)</label>
+          <div class="output-box" id="eval-output">Click "Evaluate Expression" to run the pipeline…</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       PANEL 2 — EXPLAIN MODE
+       ════════════════════════════════════════════ -->
+  <div id="panel-explain" class="panel">
+    <div class="grid-2">
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Expression &amp; Context</span></div>
+        <div class="field">
+          <label>Rule Expression</label>
+          <input type="text" id="exp-expr" value='age >= 18 AND (country == "India" OR account_type == "premium")' />
+        </div>
+        <div class="field">
+          <label>Data Context (JSON)</label>
+          <textarea id="exp-ctx">{"age": 20, "country": "USA", "account_type": "premium"}</textarea>
+        </div>
+        <button class="btn btn-primary" id="exp-btn" onclick="runExplain()">🌳 Generate Trace</button>
+        <div class="alert alert-ok" style="font-size:0.75rem;">
+          The tree shows each AST node evaluated left-to-right. Short-circuited branches are marked <strong>SKIPPED</strong>.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Step-by-Step Evaluation Tree</span>
+          <div id="exp-spinner" class="spinner hidden"></div>
+        </div>
+        <div id="exp-verdict" class="verdict pending">
+          <span class="verdict-icon">◌</span>
+          <div class="verdict-body">
+            <div class="verdict-label">Final Result</div>
+            <div class="verdict-value">Run trace to see result</div>
+          </div>
+        </div>
+        <div class="field">
+          <label>ASCII Trace (POST /explain)</label>
+          <div class="output-box tree" id="exp-tree" style="min-height:180px;">Click "Generate Trace" to see the
+step-by-step AST evaluation tree.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       PANEL 3 — SYNTAX & VARIABLES
+       ════════════════════════════════════════════ -->
+  <div id="panel-validate" class="panel">
+    <div class="grid-2">
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Static Expression Validator</span></div>
+        <div class="alert alert-ok" style="font-size:0.75rem; margin-top:0;">
+          <strong>No context needed.</strong> Validates syntax and extracts variable names without executing the rule.
+        </div>
+        <div class="field">
+          <label>Rule Expression</label>
+          <input type="text" id="val-expr" value='user.age >= 18 AND user.country IN ["India", "USA"] AND user.verified == true' />
+        </div>
+        <button class="btn btn-primary" id="val-btn" onclick="runValidate()">🔍 Validate Expression</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Validation Report</span>
+          <div id="val-spinner" class="spinner hidden"></div>
+        </div>
+        <div id="val-status-box" class="hidden"><div id="val-status-badge"></div></div>
+        <div id="val-vars-section" class="hidden">
+          <div class="field">
+            <label>Extracted Variable References</label>
+            <div class="var-pills" id="val-vars"></div>
+          </div>
+        </div>
+        <div id="val-errors-section" class="hidden">
+          <div class="field"><label>Errors</label><div id="val-errors"></div></div>
+        </div>
+        <div id="val-warnings-section" class="hidden">
+          <div class="field"><label>Warnings</label><div id="val-warnings"></div></div>
+        </div>
+        <div class="field">
+          <label>API Response (POST /validate)</label>
+          <div class="output-box" id="val-output">Click "Validate Expression" to run static analysis…</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       PANEL 4 — TOKEN VISUALIZER
+       ════════════════════════════════════════════ -->
+  <div id="panel-tokens" class="panel">
+    <div class="grid-2">
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Lexer Token Stream</span></div>
+        <div class="alert alert-ok" style="font-size:0.75rem; margin-top:0;">
+          The <strong>Lexer</strong> is the first stage of the pipeline. It breaks your expression string into a sequence of typed tokens before any parsing happens.
+        </div>
+        <div class="field">
+          <label>Rule Expression</label>
+          <input type="text" id="tok-expr" value='age >= 18 AND country IN ["India", "USA"]' />
+        </div>
+        <button class="btn btn-primary" id="tok-btn" onclick="runTokenize()">🔠 Tokenize</button>
+
+        <div class="field">
+          <label>Token Type Legend</label>
+          <div class="legend">
+            <span class="legend-item tt-IDENTIFIER">IDENTIFIER</span>
+            <span class="legend-item tt-INTEGER">INTEGER / FLOAT</span>
+            <span class="legend-item tt-STRING">STRING</span>
+            <span class="legend-item tt-TRUE">TRUE / FALSE</span>
+            <span class="legend-item tt-AND">AND / OR / NOT</span>
+            <span class="legend-item tt-EQ">== != &gt; &lt; &gt;= &lt;=</span>
+            <span class="legend-item tt-IN">IN / CONTAINS / STARTS_WITH / ENDS_WITH</span>
+            <span class="legend-item tt-LPAREN">Punctuation</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Token Stream</span>
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <span id="tok-count" style="font-size:0.72rem; color:var(--text-3);">—</span>
+            <div id="tok-spinner" class="spinner hidden"></div>
+          </div>
+        </div>
+        <div class="token-grid" id="tok-grid">
+          <div style="color:var(--text-3); font-size:0.8rem; padding:1rem 0;">
+            Click "Tokenize" to see the full token stream.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       PANEL 5 — SQLITE RULES
+       ════════════════════════════════════════════ -->
+  <div id="panel-rules" class="panel">
+    <div class="grid-2">
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Create / Update Rule</span>
+          <div id="save-spinner" class="spinner hidden"></div>
+        </div>
+        <div class="field"><label>Rule ID</label><input type="text" id="rule-id" value="premium_check" placeholder="e.g. is_adult" /></div>
+        <div class="field"><label>Expression</label><input type="text" id="rule-expr" value='age >= 18 AND account_type == "premium"' /></div>
+        <div class="field"><label>Description (optional)</label><input type="text" id="rule-desc" value="User qualifies for premium features" /></div>
+        <div class="grid-2" style="gap:0.75rem;">
+          <div class="field"><label>Priority (higher = first)</label><input type="text" id="rule-priority" value="10" /></div>
+          <div class="field"><label>Depends On (comma-sep IDs)</label><input type="text" id="rule-deps" value="" placeholder="e.g. is_adult" /></div>
+        </div>
+        <button class="btn btn-primary" id="save-btn" onclick="saveRule()">💾 Save to SQLite</button>
+        <div id="save-msg" class="hidden"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Persisted Rules</span>
+          <button class="btn btn-ghost" style="padding:0.3rem 0.65rem; font-size:0.72rem;" onclick="loadRules()">↻ Refresh</button>
+        </div>
+        <div id="rules-empty" class="output-box" style="display:flex; align-items:center; justify-content:center; color:var(--text-3); min-height:60px;">
+          No rules stored yet.
+        </div>
+        <div class="tbl-wrap hidden" id="rules-tbl-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Priority</th><th>Expression</th><th></th></tr></thead>
+            <tbody id="rules-tbody"></tbody>
+          </table>
+        </div>
+        <div class="divider"></div>
+        <div class="card-header"><span class="card-title">Batch Evaluate All Rules</span></div>
+        <div class="field">
+          <label>Context (JSON)</label>
+          <textarea id="batch-ctx" style="min-height:72px;">{"age": 25, "account_type": "premium", "country": "India"}</textarea>
+        </div>
+        <button class="btn btn-ghost" onclick="runBatch()">▶ Evaluate All Stored Rules</button>
+        <div class="output-box hidden" id="batch-output" style="min-height:50px;"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       PANEL 6 — HISTORY
+       ════════════════════════════════════════════ -->
+  <div id="panel-history" class="panel">
+    <div class="grid-2">
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Evaluation History</span>
+          <button class="btn btn-ghost" style="padding:0.3rem 0.65rem; font-size:0.72rem;" onclick="clearHistory()">🗑 Clear</button>
+        </div>
+        <div class="alert alert-ok" style="font-size:0.75rem; margin-top:0;">
+          Every evaluation you run is recorded here. Click any entry to reload it in the Live Evaluator.
+        </div>
+        <div id="history-list" class="history-list">
+          <div class="history-empty">No evaluations yet — run some expressions in Live Evaluator!</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Session Stats</span></div>
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-label">Total Runs</div>
+            <div class="stat-value" id="hist-total">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Matched</div>
+            <div class="stat-value" style="color:var(--green);" id="hist-matched">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Failed</div>
+            <div class="stat-value" style="color:var(--red);" id="hist-failed">0</div>
+          </div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-label">Avg. Exec Time</div>
+            <div class="stat-value" id="hist-avg">— ms</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Fastest Run</div>
+            <div class="stat-value" id="hist-min">— ms</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Slowest Run</div>
+            <div class="stat-value" id="hist-max">— ms</div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Last Response</label>
+          <div class="output-box" id="hist-last" style="min-height:100px;">No evaluations yet.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- ─── FOOTER ────────────────────────────────────────── -->
+<footer>
+  <span style="color:var(--text-2);">Dynamic Rules Engine</span> — Standalone Python library &amp; FastAPI microservice &nbsp;·&nbsp;
+  <a href="/docs" target="_blank">REST API Docs</a> &nbsp;·&nbsp;
+  <a href="/redoc" target="_blank">ReDoc</a>
+</footer>
+
+<script>
+/* ════════════════════════════════════════════════════════
+   DYNAMIC RULES ENGINE — DASHBOARD CONTROLLER
+   ════════════════════════════════════════════════════════ */
+
+// ── STATE ─────────────────────────────────────────────────
+const history = [];     // Evaluation history log
+const MAX_HISTORY = 50;
+
+// ── TAB SWITCHING ─────────────────────────────────────────
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-' + tabId).classList.add('active');
+  // Auto-run on switch
+  if (tabId === 'validate') runValidate();
+  if (tabId === 'tokens')   runTokenize();
+  if (tabId === 'rules')    loadRules();
+  if (tabId === 'history')  renderHistory();
+}
+
+// ── PRESETS ───────────────────────────────────────────────
+const PRESETS = [
+  { expr: 'age >= 18 AND country == "India" AND account_type == "premium"',
+    ctx:  '{"age": 25, "country": "India", "account_type": "premium"}' },
+  { expr: '(age >= 18 AND verified == true) OR account_type == "premium"',
+    ctx:  '{"age": 15, "verified": false, "account_type": "premium"}' },
+  { expr: 'name CONTAINS "John" AND email ENDS_WITH ".com"',
+    ctx:  '{"name": "John Doe", "email": "john@example.com"}' },
+  { expr: 'country IN ["India", "USA", "UK"] AND score >= 80',
+    ctx:  '{"country": "India", "score": 95}' }
+];
+
+function loadPreset(idx) {
+  const p = PRESETS[idx];
+  document.getElementById('eval-expr').value = p.expr;
+  document.getElementById('eval-ctx').value  = p.ctx;
+  runEvaluate();
+}
+
+// ── HELPERS ───────────────────────────────────────────────
+function setLoading(spinnerId, btnId, on) {
+  const el = document.getElementById(spinnerId);
+  if (el) el.classList.toggle('hidden', !on);
+  const btn = document.getElementById(btnId);
+  if (btn) { btn.disabled = on; on ? btn.classList.add('loading') : btn.classList.remove('loading'); }
+}
+
+function parseJSON(id) {
+  try { return JSON.parse(document.getElementById(id).value); } catch { return null; }
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function setVerdict(elId, matched) {
+  const el = document.getElementById(elId);
+  if (matched) {
+    el.className = 'verdict matched';
+    el.innerHTML = `<span class="verdict-icon">✅</span><div class="verdict-body"><div class="verdict-label">Status</div><div class="verdict-value">MATCHED — expression is True</div></div>`;
+  } else {
+    el.className = 'verdict failed';
+    el.innerHTML = `<span class="verdict-icon">❌</span><div class="verdict-body"><div class="verdict-label">Status</div><div class="verdict-value">FAILED — expression is False</div></div>`;
+  }
+}
+
+function setVerdictError(elId, msg) {
+  const el = document.getElementById(elId);
+  el.className = 'verdict error';
+  el.innerHTML = `<span class="verdict-icon">⚠️</span><div class="verdict-body"><div class="verdict-label">Error</div><div class="verdict-value">${escHtml(msg)}</div></div>`;
+}
+
+function now() {
+  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+// ── LIVE EVALUATOR ────────────────────────────────────────
+async function runEvaluate() {
+  const expr = document.getElementById('eval-expr').value.trim();
+  const ctx  = parseJSON('eval-ctx');
+
+  if (!expr) { alert('Please enter an expression.'); return; }
+  if (ctx === null) { alert('Data Context is not valid JSON.'); return; }
+
+  setLoading('eval-spinner', 'eval-btn', true);
+  document.getElementById('eval-output').textContent = 'Running…';
+
+  let histEntry = { expr, ctx, ts: now(), matched: null, ms: null, error: null, raw: null };
+
+  try {
+    const res  = await fetch('/evaluate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expression: expr, context: ctx })
+    });
+    const data = await res.json();
+    histEntry.raw = data;
+
+    if (res.ok) {
+      setVerdict('eval-verdict', data.matched);
+      document.getElementById('eval-time').textContent = data.execution_time_ms + ' ms';
+      histEntry.matched = data.matched;
+      histEntry.ms = data.execution_time_ms;
+    } else {
+      setVerdictError('eval-verdict', data.detail || 'API Error');
+      histEntry.error = data.detail;
+    }
+    document.getElementById('eval-output').textContent = JSON.stringify(data, null, 2);
+  } catch (e) {
+    setVerdictError('eval-verdict', 'Network error — is the server running?');
+    document.getElementById('eval-output').textContent = 'Network error: ' + e;
+    histEntry.error = String(e);
+  }
+
+  setLoading('eval-spinner', 'eval-btn', false);
+  addHistory(histEntry);
+}
+
+// ── EXPLAIN MODE ──────────────────────────────────────────
+async function runExplain() {
+  const expr = document.getElementById('exp-expr').value.trim();
+  const ctx  = parseJSON('exp-ctx');
+
+  if (!expr) { alert('Please enter an expression.'); return; }
+  if (ctx === null) { alert('Data Context is not valid JSON.'); return; }
+
+  setLoading('exp-spinner', 'exp-btn', true);
+  document.getElementById('exp-tree').textContent = 'Generating trace…';
+
+  try {
+    const res  = await fetch('/explain', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expression: expr, context: ctx })
+    });
+    const data = await res.json();
+
+    if (res.ok) {
+      setVerdict('exp-verdict', data.matched);
+      document.getElementById('exp-tree').textContent = data.ascii_trace;
+    } else {
+      setVerdictError('exp-verdict', data.detail);
+      document.getElementById('exp-tree').textContent = 'Error: ' + data.detail;
+    }
+  } catch (e) {
+    document.getElementById('exp-tree').textContent = 'Network error: ' + e;
+  }
+
+  setLoading('exp-spinner', 'exp-btn', false);
+}
+
+// ── STATIC VALIDATOR ──────────────────────────────────────
+async function runValidate() {
+  const expr = document.getElementById('val-expr').value.trim();
+  if (!expr) return;
+
+  setLoading('val-spinner', 'val-btn', true);
+  document.getElementById('val-output').textContent = 'Validating…';
+
+  try {
+    const res  = await fetch('/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expression: expr })
+    });
+    const data = await res.json();
+
+    // Status badge
+    const statusBox = document.getElementById('val-status-box');
+    statusBox.classList.remove('hidden');
+    document.getElementById('val-status-badge').innerHTML = data.is_valid
+      ? `<span class="valid-badge ok">✔ Valid Expression</span>`
+      : `<span class="valid-badge err">✘ Invalid Expression</span>`;
+
+    // Variables
+    const varsSection = document.getElementById('val-vars-section');
+    varsSection.classList.remove('hidden');
+    const varsBox = document.getElementById('val-vars');
+    if (data.variables && data.variables.length > 0) {
+      varsBox.innerHTML = data.variables.map(v => `<span class="var-pill">${escHtml(v)}</span>`).join('');
+    } else {
+      varsBox.innerHTML = '<span style="font-size:0.75rem; color:var(--text-3);">No variables referenced</span>';
+    }
+
+    // Errors
+    const errSection = document.getElementById('val-errors-section');
+    if (data.errors && data.errors.length > 0) {
+      errSection.classList.remove('hidden');
+      document.getElementById('val-errors').innerHTML =
+        data.errors.map(e => `<div class="alert alert-error">${escHtml(e)}</div>`).join('');
+    } else { errSection.classList.add('hidden'); }
+
+    // Warnings
+    const warnSection = document.getElementById('val-warnings-section');
+    if (data.warnings && data.warnings.length > 0) {
+      warnSection.classList.remove('hidden');
+      document.getElementById('val-warnings').innerHTML =
+        data.warnings.map(w => `<div class="alert alert-warn">${escHtml(w)}</div>`).join('');
+    } else { warnSection.classList.add('hidden'); }
+
+    document.getElementById('val-output').textContent = JSON.stringify(data, null, 2);
+  } catch (e) {
+    document.getElementById('val-output').textContent = 'Network error: ' + e;
+  }
+
+  setLoading('val-spinner', 'val-btn', false);
+}
+
+// ── TOKEN VISUALIZER ──────────────────────────────────────
+const TOKEN_CATEGORIES = {
+  INTEGER: 'tt-INTEGER', FLOAT: 'tt-FLOAT',
+  STRING: 'tt-STRING',
+  TRUE: 'tt-TRUE', FALSE: 'tt-FALSE', NULL: 'tt-NULL',
+  IDENTIFIER: 'tt-IDENTIFIER',
+  AND: 'tt-AND', OR: 'tt-AND', NOT: 'tt-AND',
+  EQ: 'tt-EQ', NEQ: 'tt-EQ', GT: 'tt-EQ', LT: 'tt-EQ', GTE: 'tt-EQ', LTE: 'tt-EQ',
+  IN: 'tt-IN', CONTAINS: 'tt-IN', STARTS_WITH: 'tt-IN', ENDS_WITH: 'tt-IN',
+  LPAREN: 'tt-LPAREN', RPAREN: 'tt-LPAREN', LBRACKET: 'tt-LPAREN', RBRACKET: 'tt-LPAREN', COMMA: 'tt-LPAREN',
+};
+
+async function runTokenize() {
+  const expr = document.getElementById('tok-expr').value.trim();
+  if (!expr) return;
+
+  setLoading('tok-spinner', 'tok-btn', true);
+  const grid = document.getElementById('tok-grid');
+  grid.innerHTML = '<div style="color:var(--text-3); font-size:0.8rem; padding:0.5rem;">Tokenizing…</div>';
+
+  try {
+    const res  = await fetch('/tokenize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expression: expr })
+    });
+    const data = await res.json();
+
+    if (res.ok) {
+      document.getElementById('tok-count').textContent = data.count + ' tokens';
+
+      if (data.tokens.length === 0) {
+        grid.innerHTML = '<div style="color:var(--text-3); font-size:0.8rem; padding:0.5rem;">Empty expression.</div>';
+      } else {
+        grid.innerHTML = `
+          <div class="token-row" style="background:var(--surface-2); font-size:0.68rem; color:var(--text-3);">
+            <span>TYPE</span><span style="text-align:right;">COL</span><span>VALUE</span>
+          </div>
+          ${data.tokens.map(tok => {
+            const cls = TOKEN_CATEGORIES[tok.type] || 'tt-NULL';
+            const val = tok.value === null ? 'null'
+              : typeof tok.value === 'string' ? `"${escHtml(tok.value)}"`
+              : escHtml(String(tok.value));
+            return `<div class="token-row">
+              <span class="token-type ${cls}">${escHtml(tok.type)}</span>
+              <span class="token-col">${tok.column}</span>
+              <span class="token-val">${val}</span>
+            </div>`;
+          }).join('')}
+        `;
+      }
+    } else {
+      grid.innerHTML = `<div class="alert alert-error">${escHtml(data.detail || 'Lex error')}</div>`;
+      document.getElementById('tok-count').textContent = 'Error';
+    }
+  } catch (e) {
+    grid.innerHTML = `<div class="alert alert-error">Network error: ${escHtml(String(e))}</div>`;
+  }
+
+  setLoading('tok-spinner', 'tok-btn', false);
+}
+
+// ── SQLITE RULES ──────────────────────────────────────────
+async function loadRules() {
+  try {
+    const res   = await fetch('/rules');
+    const rules = await res.json();
+    const empty   = document.getElementById('rules-empty');
+    const tblWrap = document.getElementById('rules-tbl-wrap');
+    const tbody   = document.getElementById('rules-tbody');
+    if (!rules || rules.length === 0) {
+      empty.classList.remove('hidden'); tblWrap.classList.add('hidden'); return;
+    }
+    empty.classList.add('hidden'); tblWrap.classList.remove('hidden');
+    tbody.innerHTML = rules.map(r => `
+      <tr>
+        <td class="rule-id-cell">${escHtml(r.id)}</td>
+        <td><span class="priority-badge">${r.priority}</span></td>
+        <td class="rule-expr-cell">${escHtml(r.expression)}</td>
+        <td><button class="btn btn-danger" style="padding:0.22rem 0.55rem; font-size:0.7rem;" onclick="deleteRule('${escHtml(r.id)}')">Delete</button></td>
+      </tr>
+    `).join('');
+  } catch (e) { console.error('Load rules error:', e); }
+}
+
+async function saveRule() {
+  const id   = document.getElementById('rule-id').value.trim();
+  const expr = document.getElementById('rule-expr').value.trim();
+  const desc = document.getElementById('rule-desc').value.trim();
+  const prio = parseInt(document.getElementById('rule-priority').value) || 0;
+  const deps = document.getElementById('rule-deps').value.split(',').map(s => s.trim()).filter(Boolean);
+  if (!id || !expr) { alert('Rule ID and Expression are required.'); return; }
+
+  const msgEl = document.getElementById('save-msg');
+  msgEl.classList.add('hidden');
+  setLoading('save-spinner', 'save-btn', true);
+
+  try {
+    const res  = await fetch('/rules', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, expression: expr, description: desc, priority: prio, depends_on: deps })
+    });
+    const data = await res.json();
+    msgEl.classList.remove('hidden');
+    if (res.ok || res.status === 201) {
+      msgEl.innerHTML = `<div class="alert alert-ok">✔ Rule <strong>${escHtml(id)}</strong> saved.</div>`;
+      loadRules();
+    } else {
+      msgEl.innerHTML = `<div class="alert alert-error">✘ ${escHtml(data.detail || 'Save failed')}</div>`;
+    }
+  } catch (e) {
+    msgEl.classList.remove('hidden');
+    msgEl.innerHTML = `<div class="alert alert-error">✘ Network error: ${escHtml(String(e))}</div>`;
+  }
+  setLoading('save-spinner', 'save-btn', false);
+}
+
+async function deleteRule(id) {
+  if (!confirm(`Delete rule "${id}"?`)) return;
+  try {
+    const res = await fetch('/rules/' + encodeURIComponent(id), { method: 'DELETE' });
+    if (res.ok || res.status === 204) { loadRules(); }
+    else { alert('Failed to delete rule.'); }
+  } catch (e) { alert('Network error: ' + e); }
+}
+
+async function runBatch() {
+  const ctx = parseJSON('batch-ctx');
+  if (ctx === null) { alert('Batch context is not valid JSON.'); return; }
+  const outEl = document.getElementById('batch-output');
+  outEl.classList.remove('hidden');
+  outEl.textContent = 'Evaluating…';
+  try {
+    const res  = await fetch('/rules/evaluate-set', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ context: ctx, stop_on_first_match: false, enable_chaining: true })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      let lines = [`Matched: ${data.matched_count} / ${data.total_rules} rules  (${data.execution_time_ms} ms)\n`];
+      for (const r of (data.all_results || [])) {
+        lines.push(`  ${r.matched ? '✔ MATCHED' : '✘ FAILED '}  ${r.rule_id}`);
+      }
+      outEl.textContent = lines.join('\n');
+    } else {
+      outEl.textContent = 'Error: ' + (data.detail || 'Unknown error');
+    }
+  } catch (e) { outEl.textContent = 'Network error: ' + e; }
+}
+
+// ── EVALUATION HISTORY ────────────────────────────────────
+function addHistory(entry) {
+  history.unshift(entry);
+  if (history.length > MAX_HISTORY) history.pop();
+  // Update stats if history panel is active
+  if (document.getElementById('panel-history').classList.contains('active')) {
+    renderHistory();
+  }
+}
+
+function renderHistory() {
+  const listEl = document.getElementById('history-list');
+  if (history.length === 0) {
+    listEl.innerHTML = '<div class="history-empty">No evaluations yet — run some expressions in Live Evaluator!</div>';
+    return;
+  }
+
+  listEl.innerHTML = history.map((e, idx) => {
+    const dotClass = e.error ? 'error' : (e.matched ? 'matched' : 'failed');
+    const msLabel  = e.ms !== null ? e.ms + ' ms' : '—';
+    return `<div class="history-item" onclick="reloadHistory(${idx})" title="Click to reload in Live Evaluator">
+      <span class="history-dot ${dotClass}"></span>
+      <span class="history-expr">${escHtml(e.expr)}</span>
+      <div class="history-meta">
+        <span class="history-time-val">${msLabel}</span>
+        <span class="history-ts">${e.ts}</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Stats
+  const runs = history.length;
+  const matched = history.filter(e => e.matched === true).length;
+  const failed  = history.filter(e => e.matched === false).length;
+  const times   = history.filter(e => e.ms !== null).map(e => e.ms);
+  const avg = times.length > 0 ? (times.reduce((a,b) => a+b, 0) / times.length).toFixed(3) : null;
+  const min = times.length > 0 ? Math.min(...times).toFixed(3) : null;
+  const max = times.length > 0 ? Math.max(...times).toFixed(3) : null;
+
+  document.getElementById('hist-total').textContent   = runs;
+  document.getElementById('hist-matched').textContent = matched;
+  document.getElementById('hist-failed').textContent  = failed;
+  document.getElementById('hist-avg').textContent     = avg ? avg + ' ms' : '— ms';
+  document.getElementById('hist-min').textContent     = min ? min + ' ms' : '— ms';
+  document.getElementById('hist-max').textContent     = max ? max + ' ms' : '— ms';
+
+  // Last response
+  const last = history[0];
+  document.getElementById('hist-last').textContent = last.raw
+    ? JSON.stringify(last.raw, null, 2)
+    : (last.error || 'No response');
+}
+
+function reloadHistory(idx) {
+  const e = history[idx];
+  document.getElementById('eval-expr').value = e.expr;
+  document.getElementById('eval-ctx').value  = JSON.stringify(e.ctx, null, 2);
+  // Switch to evaluator tab
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelector('[onclick="switchTab(\'eval\',this)"]').classList.add('active');
+  document.getElementById('panel-eval').classList.add('active');
+  runEvaluate();
+}
+
+function clearHistory() {
+  history.length = 0;
+  renderHistory();
+}
+
+// ── KEYBOARD SHORTCUT ─────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.key !== 'Enter') return;
+  const panelId = [...document.querySelectorAll('.panel.active')].map(p => p.id)[0];
+  if (panelId === 'panel-eval')     runEvaluate();
+  if (panelId === 'panel-explain')  runExplain();
+  if (panelId === 'panel-validate') runValidate();
+  if (panelId === 'panel-tokens')   runTokenize();
+});
+
+// ── INIT ──────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  runEvaluate();
+});
+</script>
+</body>
+</html>
